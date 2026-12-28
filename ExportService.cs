@@ -16,8 +16,21 @@ public sealed class ExportService(string? videoTitle, DateTime timestamp)
 
     public void Write(string path, string transcript, string summary)
     {
-        string timeAndDate = "SimpVid Gist Export at " + exportTime.Replace("_", ":");
         using var writer = new StreamWriter(path, false, Encoding.UTF8);
+        WriteContent(writer, transcript, summary, checkPlaceholder: true);
+    }
+
+    // StorageFile providers may not expose a writable local path.
+    public string Format(string transcript, string summary)
+    {
+        using var writer = new StringWriter();
+        WriteContent(writer, transcript, summary, checkPlaceholder: false);
+        return writer.ToString();
+    }
+
+    private void WriteContent(TextWriter writer, string transcript, string summary, bool checkPlaceholder)
+    {
+        string timeAndDate = "SimpVid Gist Export at " + exportTime.Replace("_", ":");
         // First line of the file: overall video info (same text as the file name).
         writer.WriteLine(string.IsNullOrWhiteSpace(videoTitle) ? $"{timeAndDate}" : videoTitle + "\n" + timeAndDate);
         writer.WriteLine();
@@ -33,7 +46,7 @@ public sealed class ExportService(string? videoTitle, DateTime timestamp)
             writer.WriteLine("========================================");
             writer.WriteLine("               AI SUMMARY               ");
             writer.WriteLine("========================================");
-            writer.WriteLine((string.IsNullOrWhiteSpace(summary) || summary.StartsWith("Sorry")) ? "[No Summary Generated]" : summary);
+            writer.WriteLine((string.IsNullOrWhiteSpace(summary) || (checkPlaceholder && summary.StartsWith("Sorry"))) ? "[No Summary Generated]" : summary);
         }
 
     }

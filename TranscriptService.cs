@@ -9,14 +9,26 @@ public sealed class TranscriptService
 {
     private readonly YoutubeClient client = new();
 
+    public Task<TranscriptResult> ExtractAsync(string videoInput, string language,
+        IProgress<string>? progress = null) =>
+        ExtractAsync(videoInput, language, progress, allowMissingTitle: false);
+
     public async Task<TranscriptResult> ExtractAsync(string videoInput, string language,
-        IProgress<string>? progress = null)
+        IProgress<string>? progress, bool allowMissingTitle)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(videoInput);
         ArgumentException.ThrowIfNullOrWhiteSpace(language);
         var captions = client.Videos.ClosedCaptions;
         var manifest = await captions.GetManifestAsync(videoInput).ConfigureAwait(false);
-        var title = (await client.Videos.GetAsync(videoInput).ConfigureAwait(false)).Title;
+        string title = string.Empty;
+        try
+        {
+            title = (await client.Videos.GetAsync(videoInput).ConfigureAwait(false)).Title;
+        }
+        catch (Exception ex) when (allowMissingTitle && ex is not OperationCanceledException)
+        {
+            // Caption downloads can succeed independently of the metadata request.
+        }
         var languages = manifest.Tracks.Select(t => t.Language.Code)
             .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         var info = manifest.Tracks.FirstOrDefault(t =>
