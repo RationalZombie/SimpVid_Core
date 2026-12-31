@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace SimpVid.Core;
 
+// videoTitle and timestamp are created as private variables.
 public sealed class ExportService(string? videoTitle, DateTime timestamp)
 {
     private readonly string exportTime = timestamp.ToString("yyyy-MM-dd, HH_mm_ss");
@@ -10,16 +11,18 @@ public sealed class ExportService(string? videoTitle, DateTime timestamp)
     public string SuggestedFileName =>
         Regex.Replace(
             $"{videoTitle} ({exportTime})",
-            @"[\\/:*?""<>|]",
+            @"[\\/:*?""<>|]", // makes "\" treated as in a raw string.
             "_"
         );
 
+    // WPF
     public void Write(string path, string transcript, string summary)
     {
         using var writer = new StreamWriter(path, false, Encoding.UTF8);
         WriteContent(writer, transcript, summary, checkPlaceholder: true);
     }
 
+    // WinUI
     // StorageFile providers may not expose a writable local path.
     public string Format(string transcript, string summary)
     {

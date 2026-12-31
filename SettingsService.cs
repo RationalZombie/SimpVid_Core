@@ -11,6 +11,7 @@ public sealed class SettingsService
 
     public SettingsService(string? directory = null)
     {
+        // If the directory is null, then create a directory
         directory ??= Path.Combine(Environment.GetFolderPath(
             Environment.SpecialFolder.ApplicationData), "SimpVid Gist");
         FilePath = Path.Combine(directory, "userdata.txt");
@@ -20,6 +21,7 @@ public sealed class SettingsService
     {
         if (!File.Exists(FilePath)) return new("", "", DefaultPrompt);
         using var reader = new StreamReader(FilePath, Encoding.UTF8);
+        // If the read line is null, then let the line be an empty string / default system prompt
         return new(reader.ReadLine() ?? "", reader.ReadLine() ?? "",
             reader.EndOfStream ? DefaultPrompt : reader.ReadToEnd());
     }

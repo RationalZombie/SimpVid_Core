@@ -8,11 +8,14 @@ namespace SimpVid.Core;
 
 public sealed class AiService
 {
+    // Reuse HTTP client with SharedClient
     private static readonly HttpClient SharedClient = new();
     private readonly HttpClient httpClient;
 
+    // If the client is null, use the SharedClient, otherwise use client itself
     public AiService(HttpClient? client = null) => httpClient = client ?? SharedClient;
 
+    // Asynchornously obtain multiple string
     public async IAsyncEnumerable<string> SummarizeAsync(string apiKey, string transcriptContent,
         string apiUrl, string modelName, string? videoTitle, string systemPrompt)
     {
@@ -56,6 +59,7 @@ public sealed class AiService
                 using (Stream stream = await response.Content.ReadAsStreamAsync())
                 using (StreamReader reader = new StreamReader(stream))
                 {
+                    // Break if the line is null
                     while (await reader.ReadLineAsync() is string line)
                     {
                         if (string.IsNullOrWhiteSpace(line)) continue;
@@ -87,11 +91,12 @@ public sealed class AiService
                                     var delta = choices[0].GetProperty("delta");
 
                                     // In streaming mode, the text is inside 'delta.content' instead of 'message.content'
+                                    // Check whether JSON has content attribute, confirm it is a string, and it is not null.
                                     if (delta.TryGetProperty("content", out var contentElement)
                                         && contentElement.ValueKind == JsonValueKind.String
                                         && contentElement.GetString() is string text)
                                     {
-                                        yield return text;
+                                        yield return text; // The method may be continue executing
                                     }
                                 }
                             }
